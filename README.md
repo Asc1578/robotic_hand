@@ -1,0 +1,1 @@
+Hello! The 3 files in this repository represent the code used to operate my computer vision controlled robotic hand. hand_tracking.py generates a computer vision program tracking finger movement. main.cpp is the arduino control, and hand_control.py sends the information from the computer vision program to the arduino.
