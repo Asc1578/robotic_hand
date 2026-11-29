@@ -1,0 +1,5 @@
+# Host-side dependencies (Python 3.9-3.12).
+# mediapipe is pinned: later releases dropped the legacy mp.solutions.hands API this code uses.
+pyserial
+opencv-python
+mediapipe==0.10.18
