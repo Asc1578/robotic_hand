@@ -4,8 +4,9 @@ A 3D-printed, five-finger robotic hand that mirrors your hand in real time from 
 
 Designed and built solo over summer 2026.
 
-<!-- TODO: add the demo video/GIF and a photo of the hand -->
-<!-- ![Demo](docs/media/demo.gif) -->
+![Demo: the hand mirroring finger movements tracked from a webcam](docs/media/demo.gif)
+
+*The laptop shows the MediaPipe tracking and the hand follows in real time. [Full-quality video with sound](docs/media/demo.mp4)*
 
 ## How it works
 
