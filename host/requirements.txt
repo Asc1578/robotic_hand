@@ -1,7 +1,5 @@
 # Host-side dependencies (Python 3.9-3.12).
-# The code uses MediaPipe's legacy `mp.solutions.hands` API; newer MediaPipe
-# releases may drop it. Pin the version that works for you with:
-#   pip freeze | grep -i -E "mediapipe|opencv|pyserial"
-mediapipe
-opencv-python
+# mediapipe is pinned: later releases dropped the legacy mp.solutions.hands API this code uses.
 pyserial
+opencv-python
+mediapipe==0.10.18

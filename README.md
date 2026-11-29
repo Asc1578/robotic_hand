@@ -35,6 +35,13 @@ flowchart LR
 |---|---|---|---|---|---|
 | Uno pin | 3 | 5 | 6 | 9 | 10 |
 
+### Power
+
+- **The servos run on a 4×AA pack (6 V), not the kit's 9 V battery.** A 9 V battery would have to go through the Uno's linear regulator, which burns off the extra voltage as heat and can't supply five servos moving at once. 6 V is within the MG90S's 4.8–6 V rating, so the pack powers them directly.
+- **Servo power has its own rail, separate from the Uno's 5 V.** The servos' spiky current draw can't brown out the board, and the Uno stays powered over USB.
+- **The battery and the Uno share a ground.** Without it, the PWM signal wires have no common reference and the servos behave erratically.
+- **470 µF capacitors in parallel sit across the servo rail** where power enters it. They absorb the current spike each time servos start moving, so the voltage doesn't sag and cause jitter.
+
 ## Serial protocol
 
 The host sends one line per update with five integers, ordered thumb → pinky:
@@ -56,7 +63,7 @@ firmware/            PlatformIO project for the Uno
 host/                Python side, runs on the laptop
   hand_tracking.py   webcam → per-finger curl angles (run alone to calibrate)
   hand_control.py    live control: tracking → serial → hand
-  serial_link.py     serial helper + manual test console
+  serial_link.py     serial helper + per-finger test sequence
   requirements.txt
 docs/media/          photos and demo video
 ```
@@ -77,15 +84,13 @@ cd host
 pip install -r requirements.txt
 ```
 
-**3. Test the fingers one at a time** to check servo directions:
+**3. Test the serial link and servo directions** before any vision code:
 
 ```bash
 python serial_link.py COM5          # or /dev/ttyUSB0 on Linux/macOS
-> 0,0,0,0,0
-> 0,180,0,0,0                        # only the index should curl
 ```
 
-If a finger moves the wrong way, flip its entry in `INVERT` in `firmware/src/main.cpp` and re-flash.
+This curls each finger by itself in order, thumb → pinky, returning to rest between each one, and prints the Arduino's `OK`/`ERR` reply. If a finger moves the wrong way, flip its entry in `INVERT` in `firmware/src/main.cpp` and re-flash.
 
 **4. Calibrate.** Run `python hand_tracking.py`, open and close your hand, and note each finger's straight and curled readings. Put those numbers in `FINGER_CALIBRATION` in `hand_control.py`.
 
@@ -96,6 +101,15 @@ python hand_control.py COM5
 ```
 
 Press `q` in the preview window or Ctrl+C to stop. The hand opens before the port closes.
+
+## Design decisions
+
+- **Geometry, not a trained model.** Each finger's curl comes from a dot product of the landmark vectors at the middle knuckle. That needs no training data and is easy to debug.
+- **Logical vs physical angles.** The servos ended up mounted in different orientations. Instead of remounting them, the firmware uses per-finger config arrays (pin, safe range, rest position, invert), so each finger's quirk is a one-line change.
+- **Exponential smoothing instead of PID.** The servos already control their own position internally, so the only problem left was jitter from the camera. A moving average fixes that without the complexity of a full controller.
+- **Commands are rate-limited separately from the camera frame rate.** Capping commands at 20 Hz keeps the Uno's serial input buffer from overflowing.
+- **One cleanup path for every exit.** `q`, Ctrl+C and errors all open the fingers back up and release the camera and serial port.
+- **mediapipe is pinned to `0.10.18`.** A later release dropped the `mp.solutions.hands` API this code depends on, and a protobuf clash with TensorFlow also had to be traced. Pinning the version keeps the pipeline stable.
 
 ## Tuning
 
